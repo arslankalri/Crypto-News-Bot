@@ -1,0 +1,58 @@
+import requests
+import datetime
+import os
+
+CMC_API_KEY = os.getenv("d2926e40-ee7c-4409-84b8-054be5f7bc52")
+OPENROUTER_API_KEY = os.getenv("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")
+
+def get_coin(symbol):
+    url = f"https://pro-api.coinmarketcap.com/v1/cryptocurrency/quotes/latest?symbol={symbol}"
+    headers = {"X-CMC_PRO_API_KEY": CMC_API_KEY}
+    r = requests.get(url, headers=headers)
+    data = r.json()["data"][symbol]["quote"]["USD"]
+    return {
+        "price": round(data["price"], 3),
+        "change": round(data["percent_change_24h"], 2)
+    }
+
+btc = get_coin("BTC")
+hive = get_coin("HIVE")
+steem = get_coin("STEEM")
+today = datetime.datetime.utcnow().strftime("%B %d, %Y")
+
+prompt = f"""
+You are writing a daily crypto blog post for Hive and Steemit.
+
+Start the post with a catchy, human-like introduction — something related to today’s market mood or Bitcoin movement.
+
+Then, move into a detailed analysis of Bitcoin (BTC), Hive (HIVE), and Steem (STEEM).
+
+Use the latest live data:
+- BTC: ${btc['price']} ({btc['change']}% 24h)
+- HIVE: ${hive['price']} ({hive['change']}% 24h)
+- STEEM: ${steem['price']} ({steem['change']}% 24h)
+
+Include 20 key technical indicators (RSI, MACD, EMA 7/25/99, Bollinger Bands, Volume, ADX, Fibonacci levels, Ichimoku Cloud, etc.)
+Give short-term prediction (bullish, bearish, neutral) and mention resistance/support zones and entry ideas.
+
+Then write short insights for HIVE and STEEM trends, compare them if possible.
+
+End the post with a natural personal remark like:
+"Let’s see how the market moves in the next few hours — trade safe everyone!"
+
+Make it sound 100% human, written by a trader.
+Add emojis (📈📉🔥✨) and format neatly for Hive.
+Do NOT mention AI.
+"""
+
+headers = {"Authorization": f"Bearer {OPENROUTER_API_KEY}", "Content-Type": "application/json"}
+payload = {"model": "gpt-4o-mini", "input": prompt}
+
+r = requests.post("https://openrouter.ai/api/v1/chat/completions", headers=headers, json=payload)
+result = r.json()
+analysis = result["choices"][0]["message"]["content"]
+
+with open("daily_crypto_analysis.txt", "w", encoding="utf-8") as f:
+    f.write(analysis)
+
+print("✅ Daily crypto analysis created.")
